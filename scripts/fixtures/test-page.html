@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tab Recorder Smoke Test Page</title>
+    <style>
+      body { margin: 0; background: #101014; color: #f1f3f4; font: 16px/1.5 system-ui, sans-serif; }
+      main { padding: 24px; }
+      canvas { border-radius: 8px; display: block; }
+      #typed { width: 320px; padding: 8px; margin-top: 12px; font-size: 16px; }
+      .filler { height: 2000px; background: linear-gradient(#101014, #4285f4); margin-top: 16px; }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1 id="heading">Tab Recorder smoke test</h1>
+      <p>Moving pixels and a tone, so the recording has something to capture.</p>
+      <canvas id="canvas" width="480" height="200"></canvas>
+      <input id="typed" placeholder="typing target" />
+      <div class="filler">scroll target</div>
+    </main>
+    <script>
+      // Motion: without changing pixels a VP9 recording can compress to almost
+      // nothing, which would make a size assertion meaningless.
+      const canvas = document.getElementById('canvas');
+      const context = canvas.getContext('2d');
+      let frame = 0;
+      function draw() {
+        frame += 1;
+        context.fillStyle = `hsl(${frame % 360}, 80%, 50%)`;
+        context.fillRect(0, 0, canvas.width, canvas.height);
+        context.fillStyle = '#000';
+        context.font = 'bold 48px monospace';
+        context.fillText(`frame ${frame}`, 24, 120);
+        requestAnimationFrame(draw);
+      }
+      draw();
+
+      // Audio: a quiet tone so the tab produces a real audio stream.
+      // Chrome is launched with --autoplay-policy=no-user-gesture-required.
+      try {
+        const audio = new AudioContext();
+        const oscillator = audio.createOscillator();
+        const gain = audio.createGain();
+        gain.gain.value = 0.02;
+        oscillator.frequency.value = 440;
+        oscillator.connect(gain).connect(audio.destination);
+        oscillator.start();
+        window.__audioState = audio.state;
+      } catch (error) {
+        window.__audioState = `failed: ${error.message}`;
+      }
+    </script>
+  </body>
+</html>

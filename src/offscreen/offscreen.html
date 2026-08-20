@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Tab Recorder offscreen host</title>
+  </head>
+  <body>
+    <!--
+      Never visible. It exists only to give MediaRecorder a DOM context that
+      outlives the service worker, and an AudioContext to play captured tab
+      audio back so recording does not mute the tab.
+    -->
+    <script type="module" src="offscreen.js"></script>
+  </body>
+</html>
