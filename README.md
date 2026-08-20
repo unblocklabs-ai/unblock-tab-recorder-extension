@@ -284,3 +284,7 @@ kind: `tests/manifest.test.js` asserts that `fetch`, `XMLHttpRequest`,
 `WebSocket` and `sendBeacon` appear nowhere in the source, and the manifest
 declares no host permissions, so there is nowhere for data to go even if it
 tried.
+
+## License
+
+[MIT](LICENSE) © Unblock Labs
