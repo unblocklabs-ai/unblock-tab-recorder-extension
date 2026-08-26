@@ -113,6 +113,10 @@ export function describeCaptureBlocker(url) {
 
 /** Ordered by preference; the first supported entry wins. */
 export const PREFERRED_MIME_TYPES = [
+  'video/mp4;codecs=avc1.42001E,mp4a.40.2',
+  'video/mp4;codecs=avc1,mp4a.40.2',
+  'video/mp4;codecs=avc1',
+  'video/mp4',
   'video/webm;codecs=vp9,opus',
   'video/webm;codecs=vp8,opus',
   'video/webm;codecs=vp9',
@@ -167,12 +171,18 @@ export function formatTimestamp(date) {
 
 export const DOWNLOAD_DIRECTORY = 'tab-recordings';
 
+/** Returns the filename extension matching a MediaRecorder MIME type. */
+export function extensionForMimeType(mimeType) {
+  return String(mimeType ?? '').toLowerCase().startsWith('video/mp4') ? 'mp4' : 'webm';
+}
+
 /**
- * @param {{ title?: string, date: Date, directory?: string }} params
+ * @param {{ title?: string, date: Date, mimeType?: string, directory?: string }} params
  * @returns {string} a relative path safe for chrome.downloads.download
  */
-export function buildFilename({ title, date, directory = DOWNLOAD_DIRECTORY }) {
-  return `${directory}/${formatTimestamp(date)}_${sanitizeTitle(title)}.webm`;
+export function buildFilename({ title, date, mimeType, directory = DOWNLOAD_DIRECTORY }) {
+  const extension = extensionForMimeType(mimeType);
+  return `${directory}/${formatTimestamp(date)}_${sanitizeTitle(title)}.${extension}`;
 }
 
 /** @param {number} bytes */

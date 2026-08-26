@@ -6,8 +6,8 @@ install into and the one `npm run smoke` cannot use (branded Chrome refuses
 
 Automated coverage for comparison:
 
-- `npm test` — 42 unit tests: state machine, filename sanitization, manifest,
-  and source wiring invariants.
+- `npm test` — 43 unit tests: state machine, format selection, filename
+  sanitization, manifest, and source wiring invariants.
 - `npm run smoke` — end-to-end in Chromium / Chrome for Testing, including the
   real keyboard shortcut. Covers steps 1–9 below automatically when the terminal
   has macOS Accessibility permission.
@@ -41,8 +41,9 @@ Takes about five minutes. Tick each box; note the Chrome version you used.
       **`OK`** in green.
 - [ ] **6** Hover the toolbar icon: the tooltip names the saved file and its
       size. `Downloads/tab-recordings/` contains
-      `YYYY-MM-DD_HH-MM-SS_<tab-title>.webm`, and the title matches the page you
-      recorded (sanitized to letters, digits and dashes).
+      `YYYY-MM-DD_HH-MM-SS_<tab-title>.mp4` (or `.webm` on an older/unsupported
+      browser), and the title matches the page you recorded (sanitized to
+      letters, digits and dashes).
 - [ ] **7** Open the file in a player (or drag it into a new Chrome tab). It
       plays, shows the scrolling/clicking/typing from step 3, **and the
       navigation is in the same file** — one recording spans the whole session.
@@ -71,7 +72,7 @@ Takes about five minutes. Tick each box; note the Chrome version you used.
 ## Failure handling
 
 - [ ] **10.1** Start a recording, then **close the recorded tab.** The badge
-      leaves `REC` on its own, and a `.webm` containing everything up to the
+      leaves `REC` on its own, and a recording containing everything up to the
       close is saved. The extension does not get stuck.
 - [ ] **10.2** With that finished, press the shortcut again on another tab — it
       starts a new recording normally. (If it refuses, stale state was not

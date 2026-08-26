@@ -1,8 +1,9 @@
 # Unblock Tab Recorder
 
 A minimal Chrome Manifest V3 extension that records the **active tab** to a local
-WebM file. One keyboard shortcut starts and stops it, a red `REC` badge shows
-while it runs, and the file lands in your Downloads folder automatically.
+MP4 file (with a WebM fallback). One keyboard shortcut starts and stops it, a red
+`REC` badge shows while it runs, and the file lands in your Downloads folder
+automatically.
 
 No popup. No accounts, analytics or uploads. No microphone, no webcam, no screen
 capture — only the content of the tab you were on when you pressed the shortcut.
@@ -42,8 +43,10 @@ Recorder**, and set *Start or stop recording the active tab*.
 | Click the toolbar icon | Same toggle — there is no popup |
 
 The file is written to
-`Downloads/tab-recordings/YYYY-MM-DD_HH-MM-SS_<tab-title>.webm`, with the tab
-title sanitized to safe filename characters.
+`Downloads/tab-recordings/YYYY-MM-DD_HH-MM-SS_<tab-title>.mp4`, with the tab
+title sanitized to safe filename characters. Chrome 126 and newer record H.264
++ AAC MP4 directly; older or unsupported environments fall back to a `.webm`
+file automatically.
 
 The badge is the whole status surface:
 
@@ -68,7 +71,7 @@ Five permissions, no host permissions, no optional permissions:
 | `activeTab` | The only way to be allowed to capture the tab, granted when *you* invoke the extension. Also supplies the tab title for the filename. |
 | `tabCapture` | Captures the tab's video and audio. |
 | `offscreen` | Runs `MediaRecorder` in a document that outlives the service worker. |
-| `downloads` | Writes the finished `.webm` to disk. |
+| `downloads` | Writes the finished `.mp4` or `.webm` to disk. |
 | `storage` | Holds the recording state in `storage.session` (memory-only) so a suspended service worker can recover it. |
 
 Deliberately **not** requested: `tabs`, `<all_urls>` or any host permission,
@@ -100,7 +103,7 @@ is declared, so Chrome has nothing to prompt for.
                                                                    │
                                                      blob URL ─────┘
                                                           ▼
-                                              chrome.downloads → .webm
+                                         chrome.downloads → .mp4 / .webm
 ```
 
 | File | Role |
@@ -133,7 +136,7 @@ state so the extension can never wedge into a permanently "recording" state.
 ## Tests
 
 ```bash
-npm test              # 42 unit tests: state machine, filenames, manifest, wiring
+npm test              # 43 unit tests: state machine, formats, filenames, manifest, wiring
 npm run smoke         # end-to-end in a real browser (see below)
 ```
 
@@ -142,9 +145,9 @@ npm run smoke         # end-to-end in a real browser (see below)
 The smoke test currently reports **20/20 checks passed** against Chrome for
 Testing 149 on macOS, covering the whole lifecycle: shortcut start, `REC` badge,
 refusal of a second recording, agent-driven input and navigation during
-recording, shortcut stop, a playable VP9 + Opus WebM on disk, the filename
-format, return to idle, and clean recovery when the recorded tab is closed
-mid-recording.
+recording, shortcut stop, a playable H.264 + AAC MP4 (or VP9 + Opus WebM
+fallback) on disk, the filename format, return to idle, and clean recovery when
+the recorded tab is closed mid-recording.
 
 `npm run smoke` launches a real browser with a throwaway profile, presses the
 **real** keyboard shortcut, drives the recorded tab over the DevTools protocol at
@@ -175,14 +178,15 @@ the same time, and verifies the resulting file with `ffprobe`. It needs:
   recorded, which is usually what you want for an agent session.
 - **Capturing tab audio normally mutes the tab.** The offscreen document routes
   the captured audio back to the speakers so you still hear it. A tab that is
-  silent produces a WebM with a silent audio track, or none at all.
+  silent produces a recording with a silent audio track, or none at all.
 - **Closing the recorded tab ends the recording**, but whatever was captured up
   to that point is still saved.
-- **No pause/resume, no region selection, and no format other than WebM.**
-- **The WebM carries no duration metadata.** `MediaRecorder` writes a live
-  stream, so the container has no total duration — `ffprobe` reports none, and
-  some players show an unknown length or seek poorly. The video itself is
-  complete; remuxing fixes the metadata
+- **No pause/resume or region selection.** MP4 is preferred when the browser
+  supports it; otherwise the extension falls back to WebM.
+- **A fallback WebM may carry no duration metadata.** `MediaRecorder` writes a
+  live stream, so the container can have no total duration — `ffprobe` reports
+  none, and some players show an unknown length or seek poorly. The video itself
+  is complete; remuxing fixes the metadata
   (`ffmpeg -i in.webm -c copy out.webm`).
 - **The recording is buffered in memory until you stop it.** `MediaRecorder`
   emits a chunk every second, but those chunks are only assembled and written to

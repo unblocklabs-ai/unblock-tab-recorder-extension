@@ -502,22 +502,26 @@ async function main() {
     const badgeAfterActivity = await swEval('return await chrome.action.getBadgeText({});');
     check('REC badge is still visible after all that activity', badgeAfterActivity === 'REC', `badge: "${badgeAfterActivity}"`);
 
-    // 9. Stop with the real shortcut and confirm a playable WebM lands on disk.
+    // 9. Stop with the real shortcut and confirm a playable recording lands on disk.
+    const supportsMp4 = await page.evaluate(
+      "return MediaRecorder.isTypeSupported('video/mp4;codecs=avc1.42001E,mp4a.40.2');",
+    );
     await pressToggleShortcut(appName);
     const file = await waitFor(() => findRecording(profile.downloads), {
       label: 'the downloaded recording',
       timeoutMs: 30_000,
     });
     const relative = path.relative(profile.downloads, file);
-    check('the shortcut stops recording and a WebM is written to disk', true, `${relative} (${statSync(file).size} bytes)`);
+    check('the shortcut stops recording and a media file is written to disk', true, `${relative} (${statSync(file).size} bytes)`);
+    const expectedExtension = supportsMp4 ? '.mp4' : '.webm';
     check(
-      'the filename carries a timestamp and the sanitized tab title',
-      /^tab-recordings\/\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}_.+\.webm$/.test(relative),
+      `the filename carries a timestamp, sanitized title, and ${expectedExtension} extension`,
+      new RegExp(`^tab-recordings/\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}_.+\\${expectedExtension}$`).test(relative),
       relative,
     );
 
     const probe = probeMedia(file);
-    check('the recording is a playable WebM with a video stream', probe.hasVideo, probe.summary);
+    check('the recording is a playable media file with a video stream', probe.hasVideo, probe.summary);
     check('tab audio is captured into the recording', probe.hasAudio, probe.hasAudio ? probe.summary : 'no audio stream');
 
     const statusAfter = await waitFor(
@@ -620,7 +624,7 @@ function listRecordings(downloadsDir) {
     for (const entry of readdirSync(dir, { withFileTypes: true })) {
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) walk(full);
-      else if (entry.name.endsWith('.webm')) found.push(full);
+      else if (entry.name.endsWith('.mp4') || entry.name.endsWith('.webm')) found.push(full);
     }
   };
   try {

@@ -9,6 +9,7 @@ import {
   busyReason,
   describeCaptureBlocker,
   describeError,
+  extensionForMimeType,
   formatBytes,
   formatTimestamp,
   idleSession,
@@ -149,8 +150,12 @@ describe('filenames', () => {
   });
 
   it('builds a sortable, sanitized, relative path', () => {
-    const filename = buildFilename({ title: 'Example Domain', date: new Date(2026, 7, 19, 14, 3, 9) });
-    assert.equal(filename, 'tab-recordings/2026-08-19_14-03-09_Example-Domain.webm');
+    const filename = buildFilename({
+      title: 'Example Domain',
+      date: new Date(2026, 7, 19, 14, 3, 9),
+      mimeType: 'video/mp4;codecs=avc1.42001E,mp4a.40.2',
+    });
+    assert.equal(filename, 'tab-recordings/2026-08-19_14-03-09_Example-Domain.mp4');
   });
 
   it('never escapes the downloads directory', () => {
@@ -159,11 +164,18 @@ describe('filenames', () => {
     assert.ok(filename.startsWith('tab-recordings/'), filename);
     assert.ok(filename.endsWith('.webm'), filename);
   });
+
+  it('uses the extension matching the recorded container', () => {
+    assert.equal(extensionForMimeType('video/mp4;codecs=avc1'), 'mp4');
+    assert.equal(extensionForMimeType('VIDEO/MP4'), 'mp4');
+    assert.equal(extensionForMimeType('video/webm;codecs=vp9,opus'), 'webm');
+    assert.equal(extensionForMimeType(''), 'webm');
+  });
 });
 
 describe('pickMimeType', () => {
   it('prefers the first supported candidate', () => {
-    assert.equal(pickMimeType(PREFERRED_MIME_TYPES, () => true), 'video/webm;codecs=vp9,opus');
+    assert.equal(pickMimeType(PREFERRED_MIME_TYPES, () => true), 'video/mp4;codecs=avc1.42001E,mp4a.40.2');
   });
 
   it('falls back through the list', () => {
@@ -175,8 +187,11 @@ describe('pickMimeType', () => {
     assert.equal(pickMimeType(PREFERRED_MIME_TYPES, () => false), '');
   });
 
-  it('only ever offers webm', () => {
-    for (const type of PREFERRED_MIME_TYPES) assert.ok(type.startsWith('video/webm'), type);
+  it('offers MP4 before WebM fallbacks', () => {
+    const firstWebm = PREFERRED_MIME_TYPES.findIndex((type) => type.startsWith('video/webm'));
+    assert.ok(firstWebm > 0);
+    for (const type of PREFERRED_MIME_TYPES.slice(0, firstWebm)) assert.ok(type.startsWith('video/mp4'), type);
+    for (const type of PREFERRED_MIME_TYPES.slice(firstWebm)) assert.ok(type.startsWith('video/webm'), type);
   });
 });
 

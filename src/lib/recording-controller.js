@@ -284,7 +284,7 @@ export function handleRecordingReady(payload) {
     try {
       if (!byteLength) throw new Error('The recording contained no data.');
 
-      const filename = buildFilename({ title: session.tabTitle, date: new Date() });
+      const filename = buildFilename({ title: session.tabTitle, date: new Date(), mimeType });
       const downloadId = await chrome.downloads.download({ url: blobUrl, filename, saveAs: false });
       // The blob URL must stay alive until Chrome has finished reading it, so
       // wait for completion before revoking and tearing down the offscreen doc.

@@ -2,7 +2,7 @@
   "manifest_version": 3,
   "name": "Unblock Tab Recorder",
   "version": "0.1.0",
-  "description": "Records the active tab to a local WebM file from a keyboard shortcut. No popup, no uploads, no camera or microphone.",
+  "description": "Records the active tab to a local MP4 or WebM file from a shortcut. No popup or uploads; no camera or microphone.",
   "minimum_chrome_version": "116",
   "permissions": [
     "activeTab",
